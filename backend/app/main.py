@@ -1,0 +1,37 @@
+from fastapi import FastAPI, HTTPException, status
+
+from app.core.config import settings
+from app.db.database import check_database_connection
+
+app = FastAPI(title=settings.APP_NAME)
+
+
+@app.get("/health")
+def health_check() -> dict[str, str]:
+    """Return basic application health status without touching the database."""
+    return {
+        "status": "healthy",
+        "application": settings.APP_NAME,
+    }
+
+
+@app.get("/health/db")
+def database_health_check() -> dict[str, str]:
+    """Verify PostgreSQL connectivity using the configured SQLAlchemy engine."""
+    try:
+        check_database_connection()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from None
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection failed.",
+        ) from None
+
+    return {
+        "status": "connected",
+        "database": "healthy",
+    }
