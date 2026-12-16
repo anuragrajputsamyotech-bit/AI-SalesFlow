@@ -3,10 +3,9 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import create_engine, pool
 
+import app.db.model_registry  # noqa: F401
 from app.core.config import settings
 from app.db.base import Base
-
-# Import domain model modules here when added so Base.metadata discovers them.
 
 config = context.config
 
@@ -14,7 +13,6 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
-
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode using settings.DATABASE_URL directly."""
