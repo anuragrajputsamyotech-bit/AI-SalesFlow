@@ -77,3 +77,9 @@ class UserResponse(BaseModel):
     full_name: str
     email: str
     role: UserRole
+
+
+class LoginResponse(TokenResponse):
+    """Authenticated login response containing tokens and public user profile."""
+
+    user: UserResponse
