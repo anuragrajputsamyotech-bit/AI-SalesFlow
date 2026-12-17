@@ -83,3 +83,16 @@ class LoginResponse(TokenResponse):
     """Authenticated login response containing tokens and public user profile."""
 
     user: UserResponse
+
+
+class RefreshTokenRequest(BaseModel):
+    """Payload containing an opaque refresh token for session rotation."""
+
+    refresh_token: SecretStr
+
+    @field_validator("refresh_token")
+    @classmethod
+    def _validate_refresh_token_non_blank(cls, value: SecretStr) -> SecretStr:
+        if not value.get_secret_value().strip():
+            raise ValueError("Refresh token must not be empty.")
+        return value

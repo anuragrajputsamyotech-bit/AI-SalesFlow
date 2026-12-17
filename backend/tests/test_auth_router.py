@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.db.database import get_db
 from app.main import app
 from app.modules.auth.schemas import TokenResponse
-from app.modules.auth.service import InvalidCredentialsError
+from app.modules.auth.service import InvalidCredentialsError, InvalidRefreshTokenError
 from app.modules.users.models import User, UserRole
 
 
@@ -274,8 +274,79 @@ class AuthRouterTests(unittest.TestCase):
         schemas = openapi_schema["components"]["schemas"]
         self.assertIn("LoginRequest", schemas)
         self.assertIn("LoginResponse", schemas)
+        self.assertIn("RefreshTokenRequest", schemas)
+        self.assertIn("TokenResponse", schemas)
         self.assertIn("UserResponse", schemas)
         self.assertNotIn("password_hash", schemas["UserResponse"]["properties"])
+
+        self.assertEqual(app.url_path_for("refresh"), "/api/v1/auth/refresh")
+        self.assertIn("/api/v1/auth/refresh", openapi_schema["paths"])
+        self.assertIn("post", openapi_schema["paths"]["/api/v1/auth/refresh"])
+
+    def test_refresh_success_returns_200_token_response_and_forwards_metadata(
+        self,
+    ) -> None:
+        with patch(
+            "app.modules.auth.router.refresh_user_session",
+            return_value=self.token_response,
+        ) as mock_refresh:
+            status_code, _, body = asyncio.run(
+                _call_asgi(
+                    "POST",
+                    "/api/v1/auth/refresh",
+                    json_body={"refresh_token": "opaque-refresh-token-input"},
+                    headers={
+                        "User-Agent": "AI-SalesFlow-Client/2.0",
+                        "X-Forwarded-For": "198.51.100.42",
+                    },
+                    client=("10.10.10.25", 55555),
+                )
+            )
+
+        self.assertEqual(status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            body,
+            {
+                "access_token": "jwt-access-token-value",
+                "refresh_token": "opaque-refresh-token-value",
+                "token_type": "bearer",
+                "expires_in": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+            },
+        )
+        call_kwargs = mock_refresh.call_args.kwargs
+        self.assertIs(call_kwargs["db"], self.fake_db)
+        self.assertEqual(
+            call_kwargs["refresh_data"].refresh_token.get_secret_value(),
+            "opaque-refresh-token-input",
+        )
+        self.assertEqual(call_kwargs["user_agent"], "AI-SalesFlow-Client/2.0")
+        self.assertEqual(call_kwargs["ip_address"], "10.10.10.25")
+
+    def test_refresh_invalid_token_returns_generic_401(self) -> None:
+        with patch(
+            "app.modules.auth.router.refresh_user_session",
+            side_effect=InvalidRefreshTokenError("Invalid or expired refresh token."),
+        ):
+            status_code, _, body = asyncio.run(
+                _call_asgi(
+                    "POST",
+                    "/api/v1/auth/refresh",
+                    json_body={"refresh_token": "bad-or-reused-token"},
+                )
+            )
+
+        self.assertEqual(status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(body, {"detail": "Invalid or expired refresh token."})
+
+    def test_refresh_blank_token_returns_422(self) -> None:
+        status_code, _, _ = asyncio.run(
+            _call_asgi(
+                "POST",
+                "/api/v1/auth/refresh",
+                json_body={"refresh_token": "   "},
+            )
+        )
+        self.assertEqual(status_code, status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
 if __name__ == "__main__":

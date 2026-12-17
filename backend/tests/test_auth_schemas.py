@@ -7,7 +7,12 @@ from unittest.mock import patch
 from pydantic import ValidationError
 
 from app.core.config import settings
-from app.modules.auth.schemas import LoginRequest, TokenResponse, UserResponse
+from app.modules.auth.schemas import (
+    LoginRequest,
+    RefreshTokenRequest,
+    TokenResponse,
+    UserResponse,
+)
 from app.modules.users.models import User, UserRole
 
 
@@ -162,6 +167,22 @@ class UserResponseTests(unittest.TestCase):
         json_payload = schema_user.model_dump_json()
         self.assertNotIn("sensitivehashvalue", json_payload)
         self.assertEqual(json.loads(json_payload)["role"], "admin")
+
+
+class RefreshTokenRequestTests(unittest.TestCase):
+    def test_valid_refresh_token_request_and_masked_repr(self) -> None:
+        raw_token = "opaque-refresh-token-abc-123"
+        payload = RefreshTokenRequest(refresh_token=raw_token)
+        self.assertEqual(payload.refresh_token.get_secret_value(), raw_token)
+        self.assertNotIn(raw_token, repr(payload))
+        self.assertNotIn(raw_token, str(payload))
+        self.assertIn("**********", repr(payload))
+
+    def test_blank_refresh_token_is_rejected(self) -> None:
+        for blank in ("", "   ", "\t\n"):
+            with self.subTest(blank=repr(blank)):
+                with self.assertRaises(ValidationError):
+                    RefreshTokenRequest(refresh_token=blank)
 
 
 if __name__ == "__main__":
