@@ -1,9 +1,11 @@
 import re
+from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 MAX_EMAIL_LENGTH = 255
 MAX_DOMAIN_LENGTH = 255
 MAX_PHONE_LENGTH = 32
+_CURRENCY_CODE_REGEX = re.compile(r"^[A-Z]{3}$")
 _EMAIL_FORMAT_REGEX = re.compile(
     r"^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@"
     r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
@@ -134,3 +136,20 @@ def normalize_and_validate_phone(value: str | None) -> str | None:
 def escape_like_pattern(term: str) -> str:
     """Escape SQL LIKE/ILIKE wildcard characters."""
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def normalize_currency_code(value: str) -> str:
+    """Normalize and validate an ISO-4217 3-letter currency code."""
+    cleaned = value.strip().upper()
+    if not _CURRENCY_CODE_REGEX.fullmatch(cleaned):
+        raise ValueError("Currency must be a 3-letter uppercase ISO code (for example, USD).")
+    return cleaned
+
+
+def ensure_utc_datetime(value: datetime | None, *, field_name: str) -> datetime | None:
+    """Validate timezone awareness and normalize a datetime to UTC."""
+    if value is None:
+        return None
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError(f"{field_name} must include a timezone offset.")
+    return value.astimezone(timezone.utc)
