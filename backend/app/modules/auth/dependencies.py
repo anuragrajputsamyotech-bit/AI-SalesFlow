@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -10,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.security import decode_access_token
 from app.db.database import get_db
 from app.modules.auth.models import UserSession
-from app.modules.users.models import User
+from app.modules.users.models import User, UserRole
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -62,3 +63,22 @@ def get_current_user(
         raise _credentials_exception()
 
     return user
+
+
+def require_roles(*allowed_roles: UserRole) -> Callable[..., User]:
+    """Create a reusable FastAPI dependency enforcing user role membership."""
+    if not allowed_roles:
+        raise ValueError("require_roles requires at least one allowed role.")
+    allowed = frozenset(UserRole(role) for role in allowed_roles)
+
+    def _role_dependency(
+        current_user: User = Depends(get_current_user),
+    ) -> User:
+        if current_user.role not in allowed:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient permissions.",
+            )
+        return current_user
+
+    return _role_dependency
