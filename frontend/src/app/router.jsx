@@ -1,0 +1,34 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+
+import ModulePlaceholderPage from '../components/common/ModulePlaceholderPage';
+import AppShell from '../components/layout/AppShell';
+import ProtectedRoute from '../features/auth/components/ProtectedRoute';
+import PublicOnlyRoute from '../features/auth/components/PublicOnlyRoute';
+import LoginPage from '../features/auth/pages/LoginPage';
+import DashboardPage from '../features/dashboard/pages/DashboardPage';
+
+export default function AppRouter() {
+  return (
+    <Routes>
+      <Route element={<PublicOnlyRoute />}>
+        <Route path="/login" element={<LoginPage />} />
+      </Route>
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppShell />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/leads" element={<ModulePlaceholderPage path="/leads" />} />
+          <Route path="/companies" element={<ModulePlaceholderPage path="/companies" />} />
+          <Route path="/contacts" element={<ModulePlaceholderPage path="/contacts" />} />
+          <Route path="/research" element={<ModulePlaceholderPage path="/research" />} />
+          <Route path="/developers" element={<ModulePlaceholderPage path="/developers" />} />
+          <Route path="/activities" element={<ModulePlaceholderPage path="/activities" />} />
+          <Route path="/users" element={<ModulePlaceholderPage path="/users" />} />
+        </Route>
+      </Route>
+
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
+  );
+}
