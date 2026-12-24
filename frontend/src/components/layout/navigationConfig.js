@@ -34,8 +34,7 @@ export const NAV_ITEMS = [
     path: '/companies',
     icon: BusinessOutlinedIcon,
     permission: PERMISSIONS.COMPANIES_READ,
-    status: 'placeholder',
-    phaseLabel: 'Next',
+    status: 'active',
     description:
       'Client company profiles, domain deduplication, and account hierarchies.',
   },
@@ -45,8 +44,7 @@ export const NAV_ITEMS = [
     path: '/contacts',
     icon: ContactsOutlinedIcon,
     permission: PERMISSIONS.CONTACTS_READ,
-    status: 'placeholder',
-    phaseLabel: 'Next',
+    status: 'active',
     description:
       'Decision-makers, primary account contacts, and verified communication details.',
   },
