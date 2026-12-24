@@ -6,6 +6,8 @@ import ProtectedRoute from '../features/auth/components/ProtectedRoute';
 import PublicOnlyRoute from '../features/auth/components/PublicOnlyRoute';
 import LoginPage from '../features/auth/pages/LoginPage';
 import DashboardPage from '../features/dashboard/pages/DashboardPage';
+import LeadDetailsPage from '../features/leads/pages/LeadDetailsPage';
+import LeadsPage from '../features/leads/pages/LeadsPage';
 
 export default function AppRouter() {
   return (
@@ -17,7 +19,8 @@ export default function AppRouter() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/leads" element={<ModulePlaceholderPage path="/leads" />} />
+          <Route path="/leads" element={<LeadsPage />} />
+          <Route path="/leads/:leadId" element={<LeadDetailsPage />} />
           <Route path="/companies" element={<ModulePlaceholderPage path="/companies" />} />
           <Route path="/contacts" element={<ModulePlaceholderPage path="/contacts" />} />
           <Route path="/research" element={<ModulePlaceholderPage path="/research" />} />

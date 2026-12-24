@@ -24,8 +24,7 @@ export const NAV_ITEMS = [
     path: '/leads',
     icon: TrackChangesOutlinedIcon,
     permission: PERMISSIONS.LEADS_READ,
-    status: 'placeholder',
-    phaseLabel: 'Next',
+    status: 'active',
     description:
       'Pipeline management, lead qualification, ownership assignment, and status progression.',
   },

@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { hasUiPermission } from '../../../utils/permissions';
+import { getPermissionScope, hasUiPermission } from '../../../utils/permissions';
 import {
   clearAuthError,
   loginUser,
@@ -33,7 +33,12 @@ export function useAuth() {
   const clearError = useCallback(() => dispatch(clearAuthError()), [dispatch]);
 
   const can = useCallback(
-    (permission) => hasUiPermission(user, permission),
+    (permission, minimumScope = null) => hasUiPermission(user, permission, minimumScope),
+    [user]
+  );
+
+  const scopeOf = useCallback(
+    (permission) => getPermissionScope(user, permission),
     [user]
   );
 
@@ -49,5 +54,6 @@ export function useAuth() {
     logout,
     clearError,
     can,
+    scopeOf,
   };
 }
